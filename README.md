@@ -1,6 +1,6 @@
 # Telegram tarjimon bot
 
-Bot yuborilgan matn tilini avtomatik aniqlaydi va uni o‘zbek tiliga tarjima qiladi. `/to` buyrug‘i bilan tarjima yo‘nalishini boshqa tilga o‘zgartirish mumkin. Bot Telegraf, Express va Google Translate kutubxonasidan foydalanadi.
+Bot yuborilgan matn tilini avtomatik aniqlaydi va uni o‘zbek tiliga yoki tugma orqali tanlangan tilga tarjima qiladi. Bot Telegraf, Express va Google Translate kutubxonasidan foydalanadi.
 
 ## Talablar
 
@@ -31,6 +31,8 @@ npm start
 
 - `/start` — bot bilan tanishish
 - `/help` — yordam
+- `🇺🇿 O‘zbekchaga` tugmasi — tarjima tilini o‘zbekchaga tanlash
+- `🌐 Boshqa tilga` tugmasi — tarjima tilini ro‘yxatdan tanlash
 - `/to en` — tarjima tilini inglizchaga o‘rnatish
 - `/to ru` — tarjima tilini ruschaga o‘rnatish
 - `/to zh-CN` — misol tariqasida soddalashtirilgan xitoy tilini tanlash

@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
-import { Telegraf } from 'telegraf';
+import { Markup, Telegraf } from 'telegraf';
 import { translate } from '@vitalets/google-translate-api';
 
 const token = process.env.BOT_TOKEN;
@@ -19,6 +19,39 @@ const app = express();
 const userLanguages = new Map();
 const DEFAULT_LANGUAGE = 'uz';
 const MAX_TEXT_LENGTH = 5000;
+const LANGUAGE_NAMES = {
+  uz: 'O‘zbekcha',
+  en: 'Inglizcha',
+  ru: 'Ruscha',
+  tr: 'Turkcha',
+  ar: 'Arabcha',
+  de: 'Nemischa',
+  fr: 'Fransuzcha',
+  es: 'Ispancha',
+  'zh-CN': 'Xitoycha',
+};
+const mainKeyboard = Markup.keyboard([
+  ['🇺🇿 O‘zbekchaga', '🌐 Boshqa tilga'],
+  ['ℹ️ Yordam'],
+]).resize();
+const languageKeyboard = Markup.inlineKeyboard([
+  [
+    Markup.button.callback('🇬🇧 Inglizcha', 'language:en'),
+    Markup.button.callback('🇷🇺 Ruscha', 'language:ru'),
+  ],
+  [
+    Markup.button.callback('🇹🇷 Turkcha', 'language:tr'),
+    Markup.button.callback('🇸🇦 Arabcha', 'language:ar'),
+  ],
+  [
+    Markup.button.callback('🇩🇪 Nemischa', 'language:de'),
+    Markup.button.callback('🇫🇷 Fransuzcha', 'language:fr'),
+  ],
+  [
+    Markup.button.callback('🇪🇸 Ispancha', 'language:es'),
+    Markup.button.callback('🇨🇳 Xitoycha', 'language:zh-CN'),
+  ],
+]);
 
 function getTargetLanguage(ctx) {
   return userLanguages.get(ctx.from.id) ?? DEFAULT_LANGUAGE;
@@ -27,22 +60,52 @@ function getTargetLanguage(ctx) {
 bot.start((ctx) => {
   ctx.reply(
     'Salom! Men tarjimon botman.\n\n' +
-      'Yuborgan matningizni avtomatik aniqlab, o‘zbek tiliga tarjima qilaman.\n' +
-      'Boshqa tilga tarjima qilish uchun /to en yoki /to ru kabi buyruq yuboring.\n' +
-      'O‘zbek tiliga qaytish uchun /uz buyrug‘ini yuboring.\n' +
-      'Yordam: /help',
+      '1. Pastdagi tugmalardan tarjima qilinadigan tilni tanlang.\n' +
+      '2. Tarjima qilinadigan matnni yuboring.\n\n' +
+      'Bot matn tilini o‘zi aniqlaydi.',
+    mainKeyboard,
   );
 });
 
 bot.help((ctx) => {
   ctx.reply(
-    'Matn yuboring — bot uni tanlangan tilga tarjima qiladi.\n\n' +
-      '/to <til_kodi> — tarjima tilini tanlash (masalan: /to en, /to ru, /to tr)\n' +
-      '/uz — tarjima tilini o‘zbekchaga qaytarish\n' +
-      '/language — hozirgi tarjima tilini ko‘rish\n' +
-      '/help — yordam\n\n' +
-      'Dastlabki tarjima tili: o‘zbekcha (uz). Til kodlari Google Translate qo‘llaydigan kodlar bo‘lishi kerak.',
+    'Qanday ishlatish:\n' +
+      '1. “🇺🇿 O‘zbekchaga” yoki “🌐 Boshqa tilga” tugmasini bosing.\n' +
+      '2. Boshqa tilni tanlasangiz, ro‘yxatdan tilni bosing.\n' +
+      '3. Matnni yuboring — bot uni tanlangan tilga tarjima qiladi.\n\n' +
+      '/to en kabi buyruq bilan ham til tanlash mumkin.\n' +
+      '/language — hozirgi tarjima tilini ko‘rsatadi.',
+    mainKeyboard,
   );
+});
+
+bot.hears('🇺🇿 O‘zbekchaga', (ctx) => {
+  userLanguages.set(ctx.from.id, DEFAULT_LANGUAGE);
+  return ctx.reply('✅ O‘zbekchaga tarjima tanlandi. Endi matnni yuboring.', mainKeyboard);
+});
+
+bot.hears('🌐 Boshqa tilga', (ctx) => {
+  return ctx.reply('Qaysi tilga tarjima qilay? Quyidagi tugmalardan birini tanlang:', languageKeyboard);
+});
+
+bot.hears('ℹ️ Yordam', (ctx) => {
+  return ctx.reply(
+    'Tilni tugmalar orqali tanlang, keyin tarjima qilinadigan matnni yuboring.',
+    mainKeyboard,
+  );
+});
+
+bot.action(/^language:(.+)$/, async (ctx) => {
+  const languageCode = ctx.match[1];
+  const languageName = LANGUAGE_NAMES[languageCode];
+  if (!languageName) {
+    await ctx.answerCbQuery('Bu til tanlovi mavjud emas.', { show_alert: true });
+    return;
+  }
+
+  userLanguages.set(ctx.from.id, languageCode);
+  await ctx.answerCbQuery(`${languageName} tanlandi`);
+  return ctx.reply(`✅ ${languageName} tanlandi. Endi matnni yuboring.`, mainKeyboard);
 });
 
 bot.command('to', (ctx) => {
@@ -56,16 +119,18 @@ bot.command('to', (ctx) => {
     .map((part, index) => (index === 0 ? part.toLowerCase() : part.toUpperCase()))
     .join('-');
   userLanguages.set(ctx.from.id, normalizedCode);
-  return ctx.reply(`Tayyor! Endi yuborgan matnlaringiz ${normalizedCode} tiliga tarjima qilinadi.`);
+  const languageName = LANGUAGE_NAMES[normalizedCode] ?? normalizedCode;
+  return ctx.reply(`✅ ${languageName} tanlandi. Endi matnni yuboring.`, mainKeyboard);
 });
 
 bot.command('uz', (ctx) => {
   userLanguages.set(ctx.from.id, DEFAULT_LANGUAGE);
-  return ctx.reply('Tarjima tili o‘zbekchaga o‘rnatildi.');
+  return ctx.reply('✅ O‘zbekchaga tarjima tanlandi. Endi matnni yuboring.', mainKeyboard);
 });
 
 bot.command('language', (ctx) => {
-  return ctx.reply(`Hozirgi tarjima tili: ${getTargetLanguage(ctx)}`);
+  const languageCode = getTargetLanguage(ctx);
+  return ctx.reply(`Hozirgi tarjima tili: ${LANGUAGE_NAMES[languageCode] ?? languageCode}`, mainKeyboard);
 });
 
 bot.on('text', async (ctx) => {
