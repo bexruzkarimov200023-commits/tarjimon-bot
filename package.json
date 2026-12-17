@@ -1,0 +1,21 @@
+{
+  "name": "telegram-translation-bot",
+  "version": "1.0.0",
+  "description": "Telegram bot for translating messages to Uzbek or another selected language",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@vitalets/google-translate-api": "^9.2.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "nodemon": "^3.1.14",
+    "telegraf": "^4.16.3"
+  }
+}
